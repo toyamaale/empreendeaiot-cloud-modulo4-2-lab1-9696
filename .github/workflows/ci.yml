@@ -2,13 +2,23 @@ name: CI - aluno-9696
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'feature/**'
+
   pull_request:
-    branches: [main]
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 jobs:
   testes:
+    name: Testes automatizados
     runs-on: ubuntu-latest
+
+    timeout-minutes: 10
 
     steps:
       - name: Checkout do repositorio
@@ -17,10 +27,24 @@ jobs:
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
 
       - name: Instalar dependencias
-        run: python -m pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Validar dependencias
+        run: python -m pip check
+
+      - name: Validar sintaxe
+        run: |
+          python -m py_compile app.py persistencia.py
+          python -m py_compile simulador_iot.py consumidor_iot.py
 
       - name: Executar testes automatizados
         run: python -m pytest -v
