@@ -48,3 +48,59 @@ jobs:
 
       - name: Executar testes automatizados
         run: python -m pytest -v
+
+  docker:
+    name: Build e publicacao Docker
+    runs-on: ubuntu-latest
+    needs: testes
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      IMAGE_NAME: ghcr.io/toyamaale/empreendeaiot-cloud-9696
+      IMAGE_TAG: 9696-${{ github.sha }}
+
+    steps:
+      - name: Checkout do repositorio
+        uses: actions/checkout@v4
+
+      - name: Construir imagem Docker
+        run: |
+          docker build -t "$IMAGE_NAME:$IMAGE_TAG" .
+
+      - name: Validar usuario nao root
+        run: |
+          docker run --rm "$IMAGE_NAME:$IMAGE_TAG" whoami
+          test "$(docker run --rm "$IMAGE_NAME:$IMAGE_TAG" id -u)" != "0"
+
+      - name: Validar API no container
+        run: |
+          docker run -d --name api-9696 \
+            -p 127.0.0.1:8080:8080 \
+            "$IMAGE_NAME:$IMAGE_TAG"
+
+          curl --fail --silent --show-error \
+            --retry 10 --retry-connrefused --retry-delay 2 \
+            http://127.0.0.1:8080/health
+
+      - name: Exibir historico da imagem
+        run: docker history "$IMAGE_NAME:$IMAGE_TAG"
+
+      - name: Autenticar no GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Publicar imagem versionada
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker push "$IMAGE_NAME:$IMAGE_TAG"
+
+      - name: Remover container de teste
+        if: always()
+        run: docker rm -f api-9696 || true
