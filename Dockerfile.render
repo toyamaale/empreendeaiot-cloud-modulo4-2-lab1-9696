@@ -1,0 +1,29 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Instala as dependencias
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copia os componentes da API
+COPY app.py .
+COPY persistencia.py .
+
+# Cria usuario sem privilegios de root
+RUN useradd -m appuser && \
+    mkdir -p /app/data && \
+    chown -R appuser:appuser /app/data
+
+# Inclui os dados reais da simulacao IoT
+COPY --chown=appuser:appuser deploy/iot_seed_9696.sqlite /app/data/iot_9696.db
+
+ENV PYTHONUNBUFFERED=1
+ENV DB_PATH=/app/data/iot_9696.db
+ENV PORT=8080
+
+USER appuser
+
+EXPOSE 8080
+
+CMD ["python3", "app.py"]

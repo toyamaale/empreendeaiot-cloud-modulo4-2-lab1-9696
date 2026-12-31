@@ -12,3 +12,7 @@ __pycache__/
 *.key
 test_app.py
 evidencias*
+test_iot.py
+*.db
+*.db-*
+data/

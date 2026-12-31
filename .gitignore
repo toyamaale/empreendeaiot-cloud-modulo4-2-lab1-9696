@@ -11,3 +11,8 @@ evidencias_*.txt
 
 # Pytest
 .pytest_cache/
+*.db
+*.db-*
+data/
+.env
+.env.*
