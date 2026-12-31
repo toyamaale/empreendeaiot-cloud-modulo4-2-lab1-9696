@@ -1,11 +1,14 @@
+
 from flask import Flask, jsonify, request
 
-from persistencia import inicializar_banco, obter_resumo
+from persistencia import (
+    inicializar_banco,
+    obter_resumo,
+    salvar_item
+)
 
 
 app = Flask(__name__)
-
-ITENS = {}
 
 
 @app.route("/health", methods=["GET"])
@@ -18,19 +21,30 @@ def health():
 
 @app.route("/itens/<item_id>", methods=["PUT"])
 def upsert_item(item_id):
-    dados = request.get_json(silent=True) or {}
+    dados = request.get_json(silent=True)
+
+    if not isinstance(dados, dict):
+        return jsonify({
+            "erro": "corpo da requisicao deve ser um objeto JSON"
+        }), 400
 
     if "nome" not in dados:
         return jsonify({
             "erro": "campo 'nome' obrigatorio"
         }), 400
 
-    ITENS[item_id] = {
-        "id": item_id,
-        "nome": dados["nome"]
-    }
+    nome = dados["nome"]
 
-    return jsonify(ITENS[item_id]), 200
+    if not isinstance(nome, str) or not nome.strip():
+        return jsonify({
+            "erro": "campo 'nome' deve ser uma string nao vazia"
+        }), 400
+
+    inicializar_banco()
+
+    item = salvar_item(item_id, nome.strip())
+
+    return jsonify(item), 200
 
 
 @app.route("/resumo", methods=["GET"])
