@@ -16,6 +16,7 @@ COPY app.py .
 COPY simulador_iot.py .
 COPY consumidor_iot.py .
 COPY persistencia.py .
+COPY analise_ia.py .
 
 # Cria usuario sem privilegios de root
 RUN useradd -m appuser && \

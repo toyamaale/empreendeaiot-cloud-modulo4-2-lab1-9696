@@ -9,6 +9,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copia os componentes da API
 COPY app.py .
 COPY persistencia.py .
+COPY analise_ia.py .
 
 # Cria usuario sem privilegios de root
 RUN useradd -m appuser && \

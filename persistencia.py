@@ -1,3 +1,4 @@
+
 import json
 import os
 import sqlite3
@@ -23,6 +24,11 @@ def conectar():
 def inicializar_banco():
     with conectar() as conexao:
         conexao.executescript("""
+            CREATE TABLE IF NOT EXISTS itens (
+                id TEXT PRIMARY KEY,
+                nome TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS eventos (
                 event_id TEXT PRIMARY KEY,
                 device_id TEXT NOT NULL,
@@ -154,3 +160,35 @@ def obter_resumo():
             "umidade_media_pct":
                 dados["umidade_media_pct"]
         }
+
+
+def salvar_item(item_id, nome):
+    with conectar() as conexao:
+        conexao.execute("""
+            INSERT INTO itens (id, nome)
+            VALUES (?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                nome = excluded.nome
+        """, (item_id, nome))
+
+    return {
+        "id": item_id,
+        "nome": nome
+    }
+
+
+def listar_eventos():
+    """Consulta os eventos validos para analise de IA."""
+    with conectar() as conexao:
+        eventos = conexao.execute("""
+            SELECT
+                event_id,
+                device_id,
+                timestamp,
+                temperatura_c,
+                umidade_pct
+            FROM eventos
+            ORDER BY timestamp, event_id
+        """).fetchall()
+
+        return [dict(evento) for evento in eventos]

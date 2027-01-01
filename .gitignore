@@ -1,18 +1,29 @@
+# Ambientes Python
 venv/
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Credenciais e arquivos sensiveis
 .env
 .env.*
-*.log
-.DS_Store
+*.pem
+*.key
 
+# Logs e evidencias locais
+*.log
 evidencias_*.txt
 
-# Pytest
-.pytest_cache/
+# Bancos de dados locais
 *.db
 *.db-*
+*.sqlite
+*.sqlite-*
 data/
-.env
-.env.*
+
+# Base demonstrativa utilizada no Render
+!deploy/iot_seed_9696.sqlite
+
+# Sistema operacional
+.DS_Store

@@ -16,3 +16,9 @@ test_iot.py
 *.db
 *.db-*
 data/
+
+# Testes de IA e bancos locais
+test_analise_ia.py
+*.sqlite
+*.sqlite-*
+!deploy/iot_seed_9696.sqlite
