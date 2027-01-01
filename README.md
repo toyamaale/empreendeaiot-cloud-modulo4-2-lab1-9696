@@ -354,6 +354,16 @@ Evidências do GitHub Actions:
 - [Execução com falha](https://github.com/toyamaale/empreendeaiot-cloud-modulo4-2-lab1-9696/actions/runs/53043913235)
 - [Execução após a correção](https://github.com/toyamaale/empreendeaiot-cloud-modulo4-2-lab1-9696/actions/runs/53044518712)
 
+### Publicação efetiva no GHCR
+
+O Pull Request #1 foi incorporado à main em 01/01/2027. A publicação no GHCR foi concluída com sucesso após a reexecução do workflow, sem alterações no código ou nas permissões.
+
+- Commit publicado: `5a71b2b`
+- GitHub Actions: https://github.com/toyamaale/empreendeaiot-cloud-modulo4-2-lab1-9696/actions/runs/53086094775
+- Pacote público: https://github.com/users/toyamaale/packages/container/package/empreendeaiot-cloud-9696
+
+Imagem publicada: `ghcr.io/toyamaale/empreendeaiot-cloud-9696:9696-5a71b2bd62476448988275dae3e2fb4bea757378`
+
 ## 12. Publicação em nuvem
 
 O Render foi utilizado como plataforma de publicação da API REST, seguindo o modelo de serviço PaaS.
@@ -369,7 +379,9 @@ O pipeline de mensageria e processamento é executado no ambiente local. A API p
 - Health check: https://empreendeaiot-lab4-9696.onrender.com/health
 - Resumo do processamento IoT: https://empreendeaiot-lab4-9696.onrender.com/resumo
 
-O endpoint `/anomalias` foi validado localmente na imagem destinada ao Render. A publicação da nova versão com IA está pendente.
+- Detecção de anomalias: https://empreendeaiot-lab4-9696.onrender.com/anomalias
+
+A versão com inteligência artificial foi publicada no Render em 01/01/2027, a partir do commit `5a71b2b`. Os três endpoints foram validados publicamente com HTTP 200. O resumo corresponde ao snapshot final e a análise de IA classificou cinco eventos válidos, sendo quatro anomalias e um normal.
 
 O Render constrói sua imagem a partir do código e do snapshot do repositório, independentemente da imagem publicada no GHCR.
 
@@ -508,7 +520,9 @@ persistência, inferência e snapshot demonstrativo.
 | Cache do modelo | Redução de treinamentos repetidos |
 | Snapshot SQLite | Publicação sem dependência do broker local |
 
-O processamento adotado é orientado a eventos, com características de streaming. A execução em lote poderia ser utilizada futuramente para consolidações periódicas, reprocessamento e análises históricas.
+**Streaming:** ingestão e processamento assíncrono dos eventos IoT conforme seu recebimento pelo RabbitMQ.
+
+**Batch:** a inferência sob demanda analisa um conjunto delimitado de eventos válidos persistidos no SQLite. Não existe um job Batch agendado nesta implementação. Consolidações periódicas e reprocessamento histórico representam possibilidades de evolução.
 
 ## 15. Segurança
 
@@ -535,7 +549,7 @@ O ambiente local utiliza recursos computacionais disponíveis no Cloud Shell. A 
 | Desenvolvimento e execução | Google Cloud Shell | US$ 0,00 |
 | Versionamento | GitHub público | US$ 0,00 |
 | Integração contínua | GitHub Actions | US$ 0,00 |
-| Registro de imagens | GHCR público (previsto) | US$ 0,00 |
+| Registro de imagens | GHCR público | US$ 0,00 |
 | Mensageria | RabbitMQ em container | US$ 0,00 adicional |
 | Persistência | SQLite | US$ 0,00 adicional |
 | Publicação da API | Render, modalidade gratuita | US$ 0,00 |
