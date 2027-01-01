@@ -43,7 +43,7 @@ jobs:
 
       - name: Validar sintaxe
         run: |
-          python -m py_compile app.py persistencia.py
+          python -m py_compile app.py persistencia.py analise_ia.py
           python -m py_compile simulador_iot.py consumidor_iot.py
 
       - name: Executar testes automatizados
@@ -100,6 +100,12 @@ jobs:
           docker ps -a
           docker logs api-9696
           exit 1
+
+      - name: Validar endpoint de IA no container
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8080/anomalias
+          echo
+          echo "Endpoint de IA disponivel - aluno-9696"
 
       - name: Exibir historico da imagem
         run: docker history "$IMAGE_NAME:$IMAGE_TAG"

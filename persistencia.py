@@ -175,3 +175,20 @@ def salvar_item(item_id, nome):
         "id": item_id,
         "nome": nome
     }
+
+
+def listar_eventos():
+    """Consulta os eventos validos para analise de IA."""
+    with conectar() as conexao:
+        eventos = conexao.execute("""
+            SELECT
+                event_id,
+                device_id,
+                timestamp,
+                temperatura_c,
+                umidade_pct
+            FROM eventos
+            ORDER BY timestamp, event_id
+        """).fetchall()
+
+        return [dict(evento) for evento in eventos]

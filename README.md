@@ -1,11 +1,11 @@
 # Projeto Final — EmpreendAIoT | Módulo 4
 
 **Aluno:** aluno-9696  
-**Projeto:** Arquitetura Cloud, API REST e Pipeline de Processamento IoT
+**Projeto:** Arquitetura Cloud, API REST, Pipeline IoT e Inteligência Artificial
 
 ## 1. Objetivo
 
-Implementar uma solução integrada para ingestão, processamento, persistência e disponibilização de dados simulados de dispositivos IoT, aplicando conceitos de arquitetura em nuvem, APIs REST, mensageria, conteinerização, versionamento e integração contínua.
+Implementar uma solução integrada para ingestão, processamento, persistência e disponibilização de dados simulados de dispositivos IoT, aplicando conceitos de arquitetura em nuvem, APIs REST, mensageria, conteinerização, versionamento, integração contínua e inteligência artificial.
 
 A solução contempla o tratamento de eventos duplicados e inválidos, garantindo a integridade dos registros válidos e permitindo a consulta dos indicadores consolidados por meio de uma API REST.
 
@@ -18,6 +18,7 @@ A arquitetura foi organizada em componentes com responsabilidades distintas:
 - Consumidor IoT: validação, processamento e controle de duplicidade.
 - SQLite: persistência dos eventos válidos e das ocorrências.
 - API REST: disponibilização dos indicadores consolidados.
+- Isolation Forest: detecção de anomalias em eventos IoT válidos.
 - GitHub Actions: testes automatizados, validação e publicação da imagem Docker.
 - GitHub Container Registry (GHCR): armazenamento das imagens versionadas.
 - Render: disponibilização pública da API com uma base demonstrativa dos dados processados.
@@ -39,8 +40,12 @@ flowchart TD
     I --> J
     J --> K[API REST local]
     K --> L[Consulta de indicadores]
+    K --> R[Isolation Forest - inferencia sob demanda]
+    R --> S[Classificacao e score]
     J -->|Snapshot validado| M[(SQLite demonstrativo)]
     M --> N[API REST - Render]
+    N --> T[Isolation Forest - Render]
+    T --> U[Consulta de anomalias]
     O[GitHub] --> P[GitHub Actions]
     P --> Q[GHCR - Imagem versionada]
     O -->|Codigo e snapshot| N
@@ -55,6 +60,9 @@ flowchart TD
 | RabbitMQ 4 | Mensageria assíncrona |
 | Pika 1.3.2 | Integração Python com RabbitMQ |
 | SQLite | Persistência relacional |
+| scikit-learn 1.6.1 | Detecção de anomalias |
+| NumPy 2.2.6 | Operações numéricas e dados sintéticos |
+| SciPy 1.15.3 | Suporte computacional científico |
 | Docker | Conteinerização |
 | Docker Compose | Orquestração local |
 | Pytest | Testes automatizados |
@@ -78,6 +86,7 @@ flowchart TD
 ├── Dockerfile.render
 ├── docker-compose.yml
 ├── app.py
+├── analise_ia.py
 ├── consumidor_iot.py
 ├── persistencia.py
 ├── simulador_iot.py
@@ -85,6 +94,7 @@ flowchart TD
 ├── requirements-dev.txt
 ├── test_app.py
 ├── test_iot.py
+├── test_analise_ia.py
 └── README.md
 ```
 
@@ -155,6 +165,7 @@ A API foi implementada sem dependência de sessões mantidas em memória. As inf
 | GET | `/health` | Verificação da disponibilidade da API |
 | PUT | `/itens/{item_id}` | Inclusão ou atualização de item |
 | GET | `/resumo` | Consulta dos indicadores IoT |
+| GET | `/anomalias` | Classificação dos eventos válidos por IA |
 
 ### Health check
 
@@ -204,6 +215,14 @@ Também são tratados corpos inválidos, estruturas JSON incompatíveis e valore
 ```bash
 curl -v http://localhost:8080/resumo
 ```
+
+### Consulta de anomalias
+
+```bash
+curl -v http://localhost:8080/anomalias
+```
+
+A análise classifica os eventos válidos sem alterar os dados persistidos.
 
 ## 7. Pipeline de processamento IoT
 
@@ -273,7 +292,7 @@ docker exec consumidor-9696 whoami
 ### Histórico da imagem
 
 ```bash
-docker history minha-app-cloud:9696-v2
+docker history minha-app-cloud:9696-v3
 ```
 
 As imagens utilizam tags identificáveis, sem depender da tag `latest`.
@@ -289,7 +308,9 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 
-Foram executados 26 testes automatizados, contemplando:
+Foram executados localmente 33 testes automatizados, todos aprovados em 3,62 segundos: 21 testes de API REST, 5 de pipeline IoT e 7 de inteligência artificial.
+
+Os testes contemplam:
 
 - Disponibilidade da API.
 - Validação das requisições REST.
@@ -300,6 +321,11 @@ Foram executados 26 testes automatizados, contemplando:
 - Tratamento de duplicidade.
 - Tratamento de eventos inválidos.
 - Consolidação dos indicadores.
+- Reprodutibilidade do modelo de IA.
+- Classificação de eventos normais e anômalos.
+- Análise com banco vazio ou preenchido.
+- Exclusão de eventos duplicados e inválidos da análise.
+- Preservação dos dados após a inferência.
 
 ## 11. Integração contínua e publicação de imagens
 
@@ -311,8 +337,9 @@ O workflow do GitHub Actions executa:
 4. Construção da imagem Docker.
 5. Validação da execução com usuário não root.
 6. Verificação da disponibilidade da API no container.
-7. Inspeção do histórico da imagem.
-8. Publicação no GHCR após push na branch `main`.
+7. Verificação da disponibilidade do endpoint de IA no container.
+8. Inspeção do histórico da imagem.
+9. Publicação no GHCR após push na branch `main`.
 
 A imagem está configurada para publicação no seguinte endereço:
 
@@ -341,6 +368,10 @@ O pipeline de mensageria e processamento é executado no ambiente local. A API p
 
 - Health check: https://empreendeaiot-lab4-9696.onrender.com/health
 - Resumo do processamento IoT: https://empreendeaiot-lab4-9696.onrender.com/resumo
+
+O endpoint `/anomalias` foi validado localmente na imagem destinada ao Render. A publicação da nova versão com IA está pendente.
+
+O Render constrói sua imagem a partir do código e do snapshot do repositório, independentemente da imagem publicada no GHCR.
 
 ## 13. Resultados obtidos
 
@@ -375,6 +406,90 @@ Resposta JSON da API local:
 
 Ao final do processamento, a fila principal não apresentava mensagens pendentes ou aguardando confirmação. A fila de eventos inválidos continha uma mensagem.
 
+### 13.1. Inteligência artificial aplicada ao IoT
+
+O Isolation Forest identifica comportamentos atípicos nas
+medições de temperatura e umidade por aprendizado não supervisionado.
+
+| Parâmetro | Valor |
+|---|---|
+| Algoritmo | Isolation Forest |
+| Biblioteca | scikit-learn 1.6.1 |
+| Treinamento | Dados sintéticos |
+| Amostras | 1.000 |
+| Número de árvores | 100 |
+| Contaminação | 5% |
+| Semente aleatória | 9696 |
+| Variáveis | Temperatura e umidade |
+
+O treinamento utiliza distribuições centradas em 25 °C e 55%
+de umidade, com desvios-padrão de 3 °C e 10 pontos percentuais.
+
+O modelo é treinado na primeira consulta com eventos válidos
+e reutilizado em memória por meio de lru_cache.
+
+### Resultados da classificação
+
+| Temperatura | Umidade | Score | Classificação |
+|---:|---:|---:|---|
+| 40,68 °C | 54,4% | -0,095118 | ANOMALIA |
+| 25,23 °C | 81,3% | -0,019113 | ANOMALIA |
+| 22,69 °C | 30,3% | -0,017815 | ANOMALIA |
+| 36,40 °C | 66,4% | -0,114523 | ANOMALIA |
+| 20,91 °C | 68,3% | 0,069888 | NORMAL |
+
+Dos cinco eventos analisados, quatro foram classificados
+como anomalias e um como normal.
+
+Scores negativos indicam anomalias segundo o limiar do modelo,
+não probabilidades de falha.
+
+A contaminação de 5% refere-se à definição do limiar com base
+no treinamento, não à proporção de anomalias em novos dados.
+
+Eventos anômalos permanecem no banco. Eventos inválidos são
+rejeitados pelo consumidor e encaminhados à DLQ.
+
+O modelo é demonstrativo e não foi validado em equipamentos reais.
+
+### 13.2. Validação da imagem destinada ao Render
+
+O container foi executado localmente com limite de 512 MiB
+de memória e sem swap adicional.
+
+| Indicador | Primeira consulta | Segunda consulta |
+|---|---:|---:|
+| Tempo total observado | 1,569 s | 0,094 s |
+| Memória após consulta | 82,57 MiB | 83,06 MiB |
+| Utilização da memória | 16,13% | 16,22% |
+| Eventos analisados | 5 | 5 |
+| Anomalias | 4 | 4 |
+| Eventos normais | 1 | 1 |
+
+A segunda consulta apresentou redução aproximada de 94%
+no tempo observado, compatível com a reutilização do modelo.
+
+O container permaneceu em execução, com OOMKilled=false
+e usuário não root appuser.
+
+Os resultados foram reproduzidos em Python 3.12.3 e 3.11.18.
+
+Os tempos incluem a consulta HTTP e o processamento da resposta
+no terminal. A memória foi medida após a inferência, não no pico.
+Não foi realizado teste de carga.
+
+### 13.3. Comparação das imagens Docker
+
+| Imagem | Tamanho em disco | Content size |
+|---|---:|---:|
+| Pipeline sem IA - 9696-v2 | 232 MB | 56,9 MB |
+| Pipeline com IA - 9696-v3 | 613 MB | 144 MB |
+| Render com IA - 9696-v3 | 595 MB | 139 MB |
+
+O aumento decorre principalmente das bibliotecas científicas.
+A imagem Render contém os componentes necessários à API,
+persistência, inferência e snapshot demonstrativo.
+
 ## 14. Decisões arquiteturais
 
 | Decisão | Justificativa |
@@ -387,6 +502,11 @@ Ao final do processamento, a fila principal não apresentava mensagens pendentes
 | PaaS | Redução da complexidade de administração da infraestrutura |
 | Imagens versionadas | Rastreabilidade das versões publicadas |
 | CI automatizado | Identificação antecipada de falhas |
+| Isolation Forest | Detecção de anomalias sem dados rotulados |
+| Treinamento sintético | Reprodutibilidade do modelo |
+| Inferência sob demanda | Separação entre ingestão e análise |
+| Cache do modelo | Redução de treinamentos repetidos |
+| Snapshot SQLite | Publicação sem dependência do broker local |
 
 O processamento adotado é orientado a eventos, com características de streaming. A execução em lote poderia ser utilizada futuramente para consolidações periódicas, reprocessamento e análises históricas.
 
@@ -441,9 +561,12 @@ Para um ambiente de produção, recomenda-se avaliar:
 - Monitoramento e observabilidade.
 - Políticas de backup e recuperação.
 - Escalabilidade e disponibilidade.
-- Análise de anomalias e aplicação de modelos de inteligência artificial.
+- Treinamento e validação do modelo com dados reais representativos.
+- Monitoramento da qualidade do modelo.
+- Paginação dos eventos analisados.
+- Testes de carga e concorrência.
 
-A implementação atual realiza validação de eventos e análise descritiva dos dados, sem utilizar modelos de aprendizado de máquina.
+A implementação atual combina validação de eventos, análise descritiva e detecção de anomalias por aprendizado não supervisionado. O modelo utiliza dados sintéticos e não foi validado em equipamentos reais.
 
 ## 17. Conclusão
 
@@ -452,3 +575,11 @@ O projeto consolidou os conceitos de desenvolvimento de APIs REST, mensageria, p
 Os testes realizados demonstraram o funcionamento do pipeline IoT, incluindo a identificação de duplicidades, o isolamento de eventos inválidos e a disponibilização dos indicadores consolidados.
 
 A arquitetura desenvolvida constitui uma base para evolução em cenários de monitoramento IoT com maior volume de dados, integração em tempo real e serviços gerenciados em nuvem.
+
+A incorporação do Isolation Forest ampliou a capacidade analítica
+da solução, permitindo identificar comportamentos atípicos nas
+medições simuladas sem alterar os dados persistidos.
+
+A integração entre o pipeline IoT, a API REST e o modelo de IA
+foi validada localmente, com 33 testes automatizados aprovados
+e execução em container não root.

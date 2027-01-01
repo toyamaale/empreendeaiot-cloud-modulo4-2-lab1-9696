@@ -4,6 +4,7 @@ from flask import Flask, jsonify, request
 from persistencia import (
     inicializar_banco,
     obter_resumo,
+    listar_eventos,
     salvar_item
 )
 
@@ -51,6 +52,18 @@ def upsert_item(item_id):
 def resumo():
     inicializar_banco()
     return jsonify(obter_resumo()), 200
+
+
+
+@app.route("/anomalias", methods=["GET"])
+def anomalias():
+    from analise_ia import analisar_eventos
+
+    inicializar_banco()
+
+    eventos = listar_eventos()
+
+    return jsonify(analisar_eventos(eventos)), 200
 
 
 if __name__ == "__main__":

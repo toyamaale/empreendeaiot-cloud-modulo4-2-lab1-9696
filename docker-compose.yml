@@ -16,7 +16,7 @@ services:
 
   api:
     build: .
-    image: minha-app-cloud:9696-v2
+    image: minha-app-cloud:9696-v3
     container_name: api-9696
     ports:
       - "127.0.0.1:8080:8080"
@@ -24,7 +24,7 @@ services:
       - iot_data:/app/data
 
   consumidor:
-    image: minha-app-cloud:9696-v2
+    image: minha-app-cloud:9696-v3
     container_name: consumidor-9696
     command: ["python3", "consumidor_iot.py"]
     environment:
@@ -38,7 +38,7 @@ services:
       - iot_data:/app/data
 
   simulador:
-    image: minha-app-cloud:9696-v2
+    image: minha-app-cloud:9696-v3
     container_name: simulador-9696
     command: ["python3", "simulador_iot.py"]
     environment:
